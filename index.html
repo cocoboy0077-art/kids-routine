@@ -1662,11 +1662,12 @@
             son: {
               name: '오정우',
               pin: '',
-              weeklyProgress: { 1: 0, 2: 0, 3: 100, 4: 0, 5: 0 },
+              weeklyProgress: { 1: 100, 2: 100, 3: 100, 4: 100, 5: 0 },
               dailyHistory: {
                 '2026-12-21': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
                 '2026-12-22': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
-                '2026-12-23': { done: 7, total: 7, pct: 100, taskDone: 4, taskTotal: 4, fixedDone: 3, fixedTotal: 3, missedTasks: [], missedFixed: [] }
+                '2026-12-23': { done: 7, total: 7, pct: 100, taskDone: 4, taskTotal: 4, fixedDone: 3, fixedTotal: 3, missedTasks: [], missedFixed: [] },
+                '2026-12-24': { done: 8, total: 8, pct: 100, taskDone: 4, taskTotal: 4, fixedDone: 4, fixedTotal: 4, missedTasks: [], missedFixed: [] }
               },
               wakeTime: null,
               pendingNewDay: false,
@@ -1696,11 +1697,12 @@
             daughter: {
               name: '오시우',
               pin: '',
-              weeklyProgress: { 1: 0, 2: 0, 3: 80, 4: 0, 5: 0 },
+              weeklyProgress: { 1: 100, 2: 100, 3: 80, 4: 86, 5: 0 },
               dailyHistory: {
                 '2026-12-21': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
                 '2026-12-22': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
-                '2026-12-23': { done: 4, total: 5, pct: 80, taskDone: 2, taskTotal: 3, fixedDone: 2, fixedTotal: 2, missedTasks: ['아이캔두'], missedFixed: [] }
+                '2026-12-23': { done: 4, total: 5, pct: 80, taskDone: 2, taskTotal: 3, fixedDone: 2, fixedTotal: 2, missedTasks: ['아이캔두'], missedFixed: [] },
+                '2026-12-24': { done: 6, total: 7, pct: 86, taskDone: 3, taskTotal: 4, fixedDone: 3, fixedTotal: 3, missedTasks: ['아이캔두'], missedFixed: [] }
               },
               wakeTime: null,
               pendingNewDay: false,
@@ -1791,6 +1793,13 @@
             parsed.children.daughter.weeklyProgress[1] = 100;
             parsed.children.daughter.weeklyProgress[2] = 100;
             parsed.seed20261221_22Applied = true;
+          }
+          if (!parsed.seed20261224Applied) {
+            parsed.children.son.dailyHistory['2026-12-24'] = { done: 8, total: 8, pct: 100, taskDone: 4, taskTotal: 4, fixedDone: 4, fixedTotal: 4, missedTasks: [], missedFixed: [] };
+            parsed.children.son.weeklyProgress[4] = 100;
+            parsed.children.daughter.dailyHistory['2026-12-24'] = { done: 6, total: 7, pct: 86, taskDone: 3, taskTotal: 4, fixedDone: 3, fixedTotal: 3, missedTasks: ['아이캔두'], missedFixed: [] };
+            parsed.children.daughter.weeklyProgress[4] = 86;
+            parsed.seed20261224Applied = true;
           }
           const needFixedReset = parsed.fixedScheduleVersion !== FIXED_SCHEDULE_VERSION;
           ['son', 'daughter'].forEach((k) => {
