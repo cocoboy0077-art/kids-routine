@@ -1608,6 +1608,8 @@
               pin: '',
               weeklyProgress: { 1: 0, 2: 0, 3: 100, 4: 0, 5: 0 },
               dailyHistory: {
+                '2026-12-21': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
+                '2026-12-22': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
                 '2026-12-23': { done: 7, total: 7, pct: 100, taskDone: 4, taskTotal: 4, fixedDone: 3, fixedTotal: 3, missedTasks: [], missedFixed: [] }
               },
               wakeTime: null,
@@ -1640,6 +1642,8 @@
               pin: '',
               weeklyProgress: { 1: 0, 2: 0, 3: 80, 4: 0, 5: 0 },
               dailyHistory: {
+                '2026-12-21': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
+                '2026-12-22': { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true },
                 '2026-12-23': { done: 4, total: 5, pct: 80, taskDone: 2, taskTotal: 3, fixedDone: 2, fixedTotal: 2, missedTasks: ['아이캔두'], missedFixed: [] }
               },
               wakeTime: null,
@@ -1718,6 +1722,18 @@
             parsed.children.daughter.dailyHistory['2026-12-23'] = { done: 4, total: 5, pct: 80, taskDone: 2, taskTotal: 3, fixedDone: 2, fixedTotal: 2, missedTasks: ['아이캔두'], missedFixed: [] };
             parsed.children.daughter.weeklyProgress[3] = 80;
             parsed.seed20261223Applied = true;
+          }
+          if (!parsed.seed20261221_22Applied) {
+            const pf = { done: 1, total: 1, pct: 100, taskDone: 1, taskTotal: 1, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], preFulfilled: true };
+            parsed.children.son.dailyHistory['2026-12-21'] = Object.assign({}, pf);
+            parsed.children.son.dailyHistory['2026-12-22'] = Object.assign({}, pf);
+            parsed.children.son.weeklyProgress[1] = 100;
+            parsed.children.son.weeklyProgress[2] = 100;
+            parsed.children.daughter.dailyHistory['2026-12-21'] = Object.assign({}, pf);
+            parsed.children.daughter.dailyHistory['2026-12-22'] = Object.assign({}, pf);
+            parsed.children.daughter.weeklyProgress[1] = 100;
+            parsed.children.daughter.weeklyProgress[2] = 100;
+            parsed.seed20261221_22Applied = true;
           }
           const needFixedReset = parsed.fixedScheduleVersion !== FIXED_SCHEDULE_VERSION;
           ['son', 'daughter'].forEach((k) => {
@@ -3467,12 +3483,25 @@
         return '';
       }
 
-      const VACATION_START = '2026-12-22'; // Winter vacation 2026-12-22 ~ 2027-03-01 (reopening 2027-03-02)
+      const VACATION_START = '2026-12-21'; // Full winter vacation 2026-12-21 ~ 2027-03-01 (reopening 2027-03-02)
       const VACATION_END = '2027-03-01';
+
+      function getVacationAllCalendarDates() {
+        const list = [];
+        const start = new Date(2026, 11, 21); // 2026-12-21
+        const end = new Date(2027, 2, 1);     // 2027-03-01
+        const cur = new Date(start.getTime());
+        while (cur <= end) {
+          const dk = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
+          list.push({ dateKey: dk, month: cur.getMonth() + 1, day: cur.getDate(), dow: cur.getDay() });
+          cur.setDate(cur.getDate() + 1);
+        }
+        return list;
+      }
 
       function getVacationActiveDates() {
         const list = [];
-        const start = new Date(2026, 11, 22); // 2026-12-22
+        const start = new Date(2026, 11, 21); // 2026-12-21
         const end = new Date(2027, 2, 1);    // 2027-03-01
         const cur = new Date(start.getTime());
         while (cur <= end) {
@@ -3591,6 +3620,10 @@
           missed = mF.concat(mT);
         }
 
+        const _recCheck = (!isToday && dateKey !== todayKey && child && child.dailyHistory) ? child.dailyHistory[dateKey] : null;
+        if (_recCheck && _recCheck.preFulfilled) {
+          return { shortText: '사전충족', fullText: '기록 시작 전 기간이지만 모두 충족으로 인정했어요!' };
+        }
         if (total > 0 && pct >= 100) {
           return { shortText: '모두성공', fullText: '모든 미션 성공! 정말 멋져요' };
         }
@@ -3753,21 +3786,24 @@
           `);
         }
 
-        const totalDays = dates.length;
-        const remainDays = Math.max(0, totalDays - elapsed);
-        const progressWidth = totalDays > 0 ? Math.min(100, Math.max(4, Math.round((elapsed / totalDays) * 100))) : 4;
+        const allCalDates = getVacationAllCalendarDates();
+        const totalAllDays = allCalDates.length;
+        const elapsedAllDays = allCalDates.filter((d) => d.dateKey <= todayKey).length;
+        const remainAllDays = Math.max(0, totalAllDays - elapsedAllDays);
+        const totalDays = dates.length; // 실제 공부일 타겟 (주말·공휴일 제외)
+        const studyTargetPct = totalDays > 0 ? Math.round((perfectDays / totalDays) * 100) : 0;
+        const studyElapsedPct = totalDays > 0 ? Math.round((elapsed / totalDays) * 100) : 0;
+        const progressWidth = totalAllDays > 0 ? Math.min(100, Math.max(4, Math.round((elapsedAllDays / totalAllDays) * 100))) : 4;
         const moodText = perfectDays >= 15
           ? '전설의 방학 챔피언!'
           : (perfectDays >= 5
             ? '스마일이 쑥쑥 쌓여요!'
-            : (elapsed <= 3
+            : (elapsedAllDays <= 5
               ? '신나는 방학 시작!'
               : '오늘도 더 힘내보자!'));
-        const cheerBanner = remainDays === 0
-          ? '방학 도전을 끝까지 마쳤어요! 정말 자랑스러워요!'
-          : (remainDays <= 10
-            ? `이제 ${remainDays}일만 더 힘내면 방학 완주! 끝까지 화이팅!`
-            : `방학 도전 ${elapsed}일째 · 앞으로 ${remainDays}일! 스마일을 더 모아보자!`);
+        const cheerBanner = remainAllDays === 0
+          ? `방학 완주! 공부일 ${totalDays}일 중 ${perfectDays}일 완벽 (${studyTargetPct}%)`
+          : `전체 ${elapsedAllDays}/${totalAllDays}일 (${remainAllDays}일 남음) · 공부일 목표 ${totalDays}일 대비 ${studyTargetPct}% 달성`;
         const moodCls = perfectDays >= 5
           ? 'bg-emerald-500 text-white shadow-xs'
           : 'bg-indigo-600 text-white shadow-xs';
@@ -3783,8 +3819,8 @@
             </div>
             <div class="rounded-xl bg-white/95 border border-blue-200 px-3 py-2 flex flex-col gap-1.5 shadow-xs">
               <div class="flex items-center justify-between gap-2 flex-wrap tabular-nums">
-                <span class="text-sm sm:text-[15px] font-black text-indigo-700">${elapsed}일 지남 <span class="text-slate-300 mx-0.5">·</span> <span class="text-rose-600">${remainDays}일 남음</span></span>
-                <span class="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap">${renderMoodFaceSVG('great', 'w-4 h-4')}<span>스마일 ${perfectDays}개</span></span>
+                <span class="text-sm sm:text-[15px] font-black text-indigo-700">${elapsedAllDays}일 지남 <span class="text-slate-300 mx-0.5">·</span> <span class="text-rose-600">${remainAllDays}일 남음</span> <span class="text-xs font-bold text-slate-500">(전체 ${totalAllDays}일)</span></span>
+                <span class="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-emerald-700 whitespace-nowrap">${renderMoodFaceSVG('great', 'w-4 h-4')}<span>스마일 ${perfectDays}/${totalDays}일 (${studyTargetPct}%)</span></span>
               </div>
               <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200/80">
                 <div class="h-full rounded-full vac-progress-shimmer transition-all duration-500" style="width:${progressWidth}%"></div>
@@ -3793,7 +3829,7 @@
             </div>
             <div class="flex items-center justify-between gap-1.5 text-xs font-black text-slate-700 px-0.5">
               <span>${curDef.year}년 ${curDef.month}월</span>
-              <span class="text-[11px] font-bold text-slate-500">12/22~3/1 · 총 ${totalDays}일 (3/2 개학)</span>
+              <span class="text-[11px] font-bold text-slate-500">12/21~3/1 · 전체 ${totalAllDays}일 / 공부일 ${totalDays}일 (3/2 개학)</span>
             </div>
             <div class="grid grid-cols-7 gap-1">${weekHeaders}${cells.join('')}</div>
             <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[10px] font-bold text-slate-600 flex-wrap">
