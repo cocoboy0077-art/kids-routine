@@ -4395,25 +4395,8 @@
         if (wasDifferentDay) {
           ['son', 'daughter'].forEach((k) => {
             const c = state.children[k];
-            // Apply queued tomorrow plan ONLY AFTER midnight has actually passed!
-            if (Array.isArray(c.tomorrowTasks) && c.tomorrowTasks.length > 0) {
-              c.tasks = ensureCoreTasksInList(c.tomorrowTasks.map((t) => ({
-                id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                emoji: t.emoji,
-                title: t.title,
-                duration: t.duration || 20
-              })), k === 'son' ? 's' : 'd');
-              c.taskDone = {};
-              c.completedCount = 0;
-              c.currentIndex = 0;
-              c.fixedChecked = {};
-              c.fixedOnTime = {};
-              c.tomorrowTasks = null;
-              c.tomorrowPlanForDate = '';
-              c.tomorrowPlanSavedDate = '';
-            } else {
-              c.tasks = ensureCoreTasksInList(c.tasks, k === 'son' ? 's' : 'd');
-            }
+            // Keep yesterday's Pokémon, evolution stage, checks, and tasks intact
+            // until the child explicitly taps the wake-up button ("기상했어요!").
             c.pendingNewDay = true;
             c.isRunning = false;
           });
@@ -4641,11 +4624,25 @@
         let activeLine = getEvoLineForChild(childKey);
         if (isNewDayReveal) {
           child.pendingNewDay = false;
+          if (Array.isArray(child.tomorrowTasks) && child.tomorrowTasks.length > 0) {
+            child.tasks = ensureCoreTasksInList(child.tomorrowTasks.map((t) => ({
+              id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              emoji: t.emoji,
+              title: t.title,
+              duration: t.duration || 20
+            })), childKey === 'son' ? 's' : 'd');
+            child.tomorrowTasks = null;
+            child.tomorrowPlanForDate = '';
+            child.tomorrowPlanSavedDate = '';
+          } else {
+            child.tasks = ensureCoreTasksInList(child.tasks, childKey === 'son' ? 's' : 'd');
+          }
           const prevLineId = child.evoLineId;
           const otherLineId = state.children[otherKey].evoLineId;
           activeLine = pickRandomLineForChild(childKey, [otherLineId, prevLineId], getTodayDateKey());
           child.taskDone = {};
           child.fixedChecked = {};
+          child.fixedOnTime = {};
           child.fixedAlerted = {};
           child.tomorrowRemindedDate = '';
           child.currentIndex = 0;
