@@ -1929,20 +1929,18 @@
       function getWarmOutfitAdvice(tempStr, weatherLabel) {
         const m = String(tempStr || '').match(/-?\d+/);
         const t = m ? parseInt(m[0], 10) : 5;
-        let outer = '두꺼운 패딩';
+        let outer = '두꺼운패딩';
         let top = '기모·니트';
-        let bottom = '두꺼운 바지';
+        let bottom = '두꺼운바지';
         const extras = [];
         if (t <= 0) {
           outer = '롱패딩';
           top = '기모맨투맨';
           bottom = '기모바지';
-          extras.push('목도리', '장갑');
         } else if (t <= 5) {
           outer = '두꺼운패딩';
           top = '기모·니트';
           bottom = '두꺼운바지';
-          if (t <= 3) extras.push('장갑');
         } else if (t <= 9) {
           outer = '패딩·점퍼';
           top = '맨투맨';
@@ -1970,30 +1968,25 @@
         }
         const wl = String(weatherLabel || '');
         if (/비|눈|번개|소나기/.test(wl)) {
-          extras.unshift('우산');
+          extras.push('우산');
         }
         return { outer, top, bottom, extras };
       }
 
       function renderWeatherBadgeInnerHTML() {
         const advice = getWarmOutfitAdvice(currentWeather.temp, currentWeather.label);
-        const extrasHtml = advice.extras.map((ex) => {
-          const exCls = ex === '우산'
-            ? 'bg-sky-600 text-white border-sky-700'
-            : 'bg-rose-500 text-white border-rose-600';
-          return `<span class="px-1 py-[0.5px] rounded text-[8.5px] font-black border leading-none whitespace-nowrap ${exCls}">${ex}</span>`;
-        }).join('');
+        const extrasHtml = advice.extras.map((ex) => `<span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-black border leading-none whitespace-nowrap bg-sky-600 text-white border-sky-700">${ex}</span>`).join('');
         return `
-          <div class="inline-flex items-center gap-1 leading-none">
-            ${renderIcon(currentWeather.icon, 'w-3.5 h-3.5 shrink-0')}
-            <span class="font-black text-[10.5px]">${currentWeather.label}</span>
-            <span class="tabular-nums font-black text-[11px]">${currentWeather.temp}</span>
+          <div class="inline-flex items-center justify-center gap-1.5 leading-none">
+            ${renderIcon(currentWeather.icon, 'w-4 h-4 shrink-0')}
+            <span class="font-black text-xs sm:text-[13px]">${currentWeather.label}</span>
+            <span class="tabular-nums font-black text-sm sm:text-[15px]">${currentWeather.temp}</span>
             ${extrasHtml}
           </div>
-          <div class="flex items-center gap-1 flex-wrap justify-end mt-0.5 leading-none">
-            <span class="text-[8.5px] font-black text-amber-900 bg-amber-100/95 border border-amber-200 px-1 py-[1px] rounded whitespace-nowrap">외투 ${advice.outer}</span>
-            <span class="text-[8.5px] font-black text-indigo-900 bg-indigo-50/95 border border-indigo-200 px-1 py-[1px] rounded whitespace-nowrap">상의 ${advice.top}</span>
-            <span class="text-[8.5px] font-black text-slate-800 bg-slate-100/95 border border-slate-200 px-1 py-[1px] rounded whitespace-nowrap">하의 ${advice.bottom}</span>
+          <div class="flex items-center gap-1 flex-wrap justify-center mt-1 leading-none">
+            <span class="text-[10px] sm:text-[10.5px] font-black text-amber-900 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded whitespace-nowrap">외투 ${advice.outer}</span>
+            <span class="text-[10px] sm:text-[10.5px] font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded whitespace-nowrap">상의 ${advice.top}</span>
+            <span class="text-[10px] sm:text-[10.5px] font-black text-slate-800 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">하의 ${advice.bottom}</span>
           </div>
         `;
       }
@@ -2391,12 +2384,13 @@
       function getDailyWisdomForChild(childKey, dateKey) {
         const dk = dateKey || getTodayDateKey();
         const n = DAILY_WISDOM_QUOTES.length;
-        const baseIdx = hashDateSeed('wisdom:' + dk) % n;
-        if (childKey === 'son') {
-          return DAILY_WISDOM_QUOTES[baseIdx];
-        }
-        const offset = 1 + (hashDateSeed('daughter-offset:' + dk) % (n - 1));
-        return DAILY_WISDOM_QUOTES[(baseIdx + offset) % n];
+        const parts = String(dk).split('-').map(Number);
+        const utcDays = (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2]))
+          ? Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000)
+          : Math.floor(Date.now() / 86400000);
+        // Sequential pair rotation: guarantees 0 duplicates across all 40 quotes for both 정우 and 시우 combined
+        const slot = ((utcDays * 2) + (childKey === 'daughter' ? 1 : 0)) % n;
+        return DAILY_WISDOM_QUOTES[(slot + n) % n];
       }
 
       function getSpecialDayButtonClass(kind) {
@@ -2974,7 +2968,7 @@
               <div class="${heroWrapCls} shrink-0">${renderPokemonHeroHTML(childKey)}</div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-1 mb-1">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap ${tagCls}">No.${String(pid).padStart(3, '0')} ${pInfo.label}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-sm sm:text-[15.5px] font-black tracking-tight whitespace-nowrap ${tagCls}">No.${String(pid).padStart(3, '0')} ${pInfo.label}</span>
                   ${statusBadge}
                 </div>
                 ${statusLine ? `<div class="text-[10px] sm:text-[11px] font-black ${almostFinal || evoReady ? 'text-amber-700' : 'text-slate-500'} mb-1 truncate ${almostFinal ? 'animate-pulse' : ''}">${statusLine}</div>` : ''}
@@ -3250,12 +3244,12 @@
                 </span>
                 <span class="flex-1 w-[2px] ${isLast ? 'bg-transparent' : (checked ? 'bg-slate-300' : 'bg-amber-200')}"></span>
               </div>
-              <div class="flex-1 min-w-0 my-[2px] grid grid-cols-[minmax(122px,1.25fr)_84px_1fr_84px] items-center gap-2 rounded-xl px-2 py-1.5 border min-h-[46px] transition ${cardCls}">
+              <div class="flex-1 min-w-0 my-[2px] grid grid-cols-[minmax(130px,1.25fr)_104px_1fr_88px] items-center gap-2 rounded-xl px-2 py-1.5 border min-h-[52px] transition ${cardCls}">
                 <div class="flex items-center gap-2 min-w-0">
-                  ${renderAcademyIllustrationSVG(item.title, checked ? 'w-7 h-7 opacity-55 grayscale' : 'w-7 h-7')}
-                  <span class="text-xs sm:text-[12.5px] font-black truncate ${checked ? 'text-slate-500 line-through decoration-slate-400' : 'text-slate-900'}">${item.title}</span>
+                  ${renderAcademyIllustrationSVG(item.title, checked ? 'w-8 h-8 opacity-55 grayscale' : 'w-8 h-8')}
+                  <span class="text-sm sm:text-[16px] font-black leading-tight truncate ${checked ? 'text-slate-500 line-through decoration-slate-400' : 'text-slate-900'}">${item.title}</span>
                 </div>
-                <span class="w-full text-center text-xs sm:text-[13px] font-black tabular-nums whitespace-nowrap px-1.5 py-1 rounded-md leading-none border ${checked ? 'text-slate-500 bg-slate-200/70 border-slate-300' : (isNow ? 'text-orange-900 bg-orange-100 border-orange-300 shadow-xs' : (isLate ? 'text-rose-700 bg-rose-100/80 border-rose-200' : 'text-slate-900 bg-white border-amber-300 shadow-xs'))}">${timeShort}</span>
+                <span class="w-full text-center text-xs font-black tabular-nums whitespace-nowrap px-2 py-1.5 rounded-lg leading-none border ${checked ? 'text-slate-500 bg-slate-200/70 border-slate-300' : (isNow ? 'text-orange-900 bg-orange-100 border-orange-300 shadow-xs' : (isLate ? 'text-rose-700 bg-rose-100/80 border-rose-200' : 'text-slate-900 bg-white border-amber-300 shadow-xs'))}">${timeShort}</span>
                 <div class="w-full min-w-0 flex items-center">
                   ${checked ? `
                     <div class="relative w-full h-5 rounded-full bg-slate-200/80 border border-slate-300/80 overflow-hidden">
@@ -3914,20 +3908,20 @@
               <polygon points="69,3 71.2,7.6 76.2,8.2 72.5,11.6 73.4,16.5 69,14.1 64.6,16.5 65.5,11.6 61.8,8.2 66.8,7.6" fill="#facc15" stroke="#eab308" stroke-width="0.8"/>
             </svg>`;
         const headerHtml = `
-          <div class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-2xl ${meta.headerBarCls} shadow-sm border border-blue-200/90">
-            <button type="button" data-child="${childKey}" data-action="openPin" class="tap-btn flex items-center gap-1 ${meta.nameBtnCls} pl-1.5 pr-1.5 py-0.5 ${meta.pillRadius} shadow-xs shrink-0" title="${child.name} 설정 열기">
+          <div class="flex items-stretch justify-between gap-1.5 px-2 py-1.5 rounded-2xl ${meta.headerBarCls} shadow-sm border border-blue-200/90">
+            <button type="button" data-child="${childKey}" data-action="openPin" class="tap-btn self-center flex items-center gap-1 ${meta.nameBtnCls} pl-1.5 pr-1.5 py-1 ${meta.pillRadius} shadow-xs shrink-0" title="${child.name} 설정 열기">
               ${childSignatureSvg}
               <span class="text-xs sm:text-sm font-black text-slate-900 whitespace-nowrap">${child.name}</span>
               ${renderIcon('chevronDown', 'w-3 h-3 text-slate-400')}
             </button>
-            <div class="flex-1 flex flex-col items-center justify-center min-w-0 px-1.5 py-0.5 leading-tight rounded-xl bg-white/85 border border-blue-100/90 shadow-xs">
+            <div class="flex-1 flex flex-col items-center justify-center min-w-0 px-2 py-1 leading-tight rounded-xl bg-white/85 border border-blue-100/90 shadow-xs">
               <div class="flex items-center justify-center gap-1 max-w-full">
                 <span id="liveDate_${childKey}" class="text-[11px] sm:text-xs font-black text-slate-900 tracking-tight whitespace-nowrap">${dateStr}</span>
                 ${renderSpecialDayBadgeHTML(childKey)}
               </div>
-              <span id="liveClock_${childKey}" class="text-base sm:text-lg font-black ${meta.clockColor} tabular-nums tracking-tight whitespace-nowrap leading-none mt-0.5">${timeStr}</span>
+              <span id="liveClock_${childKey}" class="text-lg sm:text-xl font-black ${meta.clockColor} tabular-nums tracking-tight whitespace-nowrap leading-none mt-1">${timeStr}</span>
             </div>
-            <div id="weatherBadge_${childKey}" class="flex flex-col items-end justify-center px-2 py-1 rounded-xl text-[10px] font-black shadow-xs whitespace-nowrap shrink-0 ${meta.weatherCls}">
+            <div id="weatherBadge_${childKey}" class="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl font-black shadow-xs whitespace-nowrap shrink-0 ${meta.weatherCls}">
               ${renderWeatherBadgeInnerHTML()}
             </div>
           </div>
@@ -6473,6 +6467,129 @@
       startMasterTicker();
       startLiveCheerTicker();
       startFixedClockWatcher();
+    })();
+  </script>
+
+  <!-- 가족 전용 접속 비밀번호 잠금 화면 -->
+  <div id="familyLockOverlay" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 flex flex-col items-center gap-3">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2 class="text-xl font-black text-slate-900">가족 전용 접속 잠금</h2>
+      <p id="familyLockMsg" class="text-xs font-bold text-slate-500 text-center">4자리 비밀번호를 입력해 주세요</p>
+      <div id="familyLockDots" class="flex items-center gap-3 my-1">
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white transition"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white transition"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white transition"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white transition"></span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 w-full max-w-[240px] mt-1">
+        <button type="button" data-fam-key="1" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">1</button>
+        <button type="button" data-fam-key="2" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">2</button>
+        <button type="button" data-fam-key="3" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">3</button>
+        <button type="button" data-fam-key="4" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">4</button>
+        <button type="button" data-fam-key="5" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">5</button>
+        <button type="button" data-fam-key="6" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">6</button>
+        <button type="button" data-fam-key="7" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">7</button>
+        <button type="button" data-fam-key="8" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">8</button>
+        <button type="button" data-fam-key="9" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">9</button>
+        <button type="button" data-fam-key="clear" class="h-12 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-black text-rose-700">지우기</button>
+        <button type="button" data-fam-key="0" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg font-black text-slate-900">0</button>
+        <button type="button" data-fam-key="back" class="h-12 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-black text-slate-700">삭제</button>
+      </div>
+      <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 mt-2 cursor-pointer select-none">
+        <input id="familyLockRemember" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600" />
+        <span>이 기기에서 계속 기억하기</span>
+      </label>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const LOCK_KEY = 'kids_routine_family_unlocked_v1';
+      const STATE_KEY = 'kids_vacation_routine_dual_v19';
+      let buffer = '';
+
+      function getExpectedPin() {
+        return '4022';
+      }
+
+      function renderDots() {
+        const dots = document.querySelectorAll('#familyLockDots span');
+        dots.forEach((d, idx) => {
+          if (idx < buffer.length) {
+            d.className = 'w-4 h-4 rounded-full border-2 border-indigo-600 bg-indigo-600 transition';
+          } else {
+            d.className = 'w-4 h-4 rounded-full border-2 border-slate-300 bg-white transition';
+          }
+        });
+      }
+
+      function showLock() {
+        const ov = document.getElementById('familyLockOverlay');
+        if (!ov) return;
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+      }
+
+      function hideLock() {
+        const ov = document.getElementById('familyLockOverlay');
+        if (!ov) return;
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+      }
+
+      let isUnlocked = false;
+      try {
+        isUnlocked = localStorage.getItem(LOCK_KEY) === '1' || sessionStorage.getItem(LOCK_KEY) === '1';
+      } catch (e) {}
+
+      if (!isUnlocked) {
+        showLock();
+      }
+
+      document.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fam-key]') : null;
+        if (!btn) return;
+        const k = btn.getAttribute('data-fam-key');
+        const msg = document.getElementById('familyLockMsg');
+        if (k === 'clear') {
+          buffer = '';
+          if (msg) msg.textContent = '4자리 비밀번호를 입력해 주세요';
+          renderDots();
+          return;
+        }
+        if (k === 'back') {
+          buffer = buffer.slice(0, -1);
+          renderDots();
+          return;
+        }
+        if (buffer.length >= 4) return;
+        buffer += k;
+        renderDots();
+        if (buffer.length === 4) {
+          const expected = getExpectedPin();
+          if (buffer === expected) {
+            const rem = document.getElementById('familyLockRemember');
+            try {
+              if (!rem || rem.checked) localStorage.setItem(LOCK_KEY, '1');
+              else sessionStorage.setItem(LOCK_KEY, '1');
+            } catch (e) {}
+            buffer = '';
+            renderDots();
+            hideLock();
+          } else {
+            if (msg) msg.textContent = '비밀번호가 틀렸어요. 다시 입력해 주세요.';
+            setTimeout(() => {
+              buffer = '';
+              renderDots();
+            }, 220);
+          }
+        }
+      });
     })();
   </script>
 </body>
