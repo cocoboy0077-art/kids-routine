@@ -3982,15 +3982,15 @@
             <span class="text-sm sm:text-base whitespace-nowrap">기상했어요</span>
           </button>
         ` : `
-          <div id="dailyWisdom_${childKey}" class="w-full rounded-xl bg-white/95 border border-blue-200 px-2.5 py-1.5 shadow-xs flex flex-col gap-0.5">
+          <div id="dailyWisdom_${childKey}" class="w-full rounded-xl bg-white/95 border border-blue-200 px-3 py-2 shadow-xs flex flex-col gap-1">
             <div class="flex items-center justify-between gap-2 min-w-0">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black whitespace-nowrap shrink-0 ${wisdomBadgeCls}">${dailyWisdom.category}</span>
-                <span class="text-[11px] sm:text-xs font-black text-slate-800 leading-snug break-keep">${dailyWisdom.text}</span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap shrink-0 ${wisdomBadgeCls}">${dailyWisdom.category}</span>
+                <span class="text-sm sm:text-[15.5px] font-black text-slate-900 leading-snug break-keep">${dailyWisdom.text}</span>
               </div>
-              ${dailyWisdom.author ? `<span class="text-[10px] font-bold text-slate-500 whitespace-nowrap shrink-0">- ${dailyWisdom.author}</span>` : ''}
+              ${dailyWisdom.author ? `<span class="text-xs font-bold text-slate-600 whitespace-nowrap shrink-0">- ${dailyWisdom.author}</span>` : ''}
             </div>
-            <div class="text-[10px] font-bold text-slate-500 leading-tight break-keep pl-0.5">${dailyWisdom.meaning}</div>
+            <div class="text-xs sm:text-[13px] font-bold text-slate-600 leading-snug break-keep pl-0.5">${dailyWisdom.meaning}</div>
           </div>
         `);
 
