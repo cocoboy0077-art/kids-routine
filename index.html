@@ -762,9 +762,9 @@
               <button id="btnTestTtsVoice" type="button" class="tap-btn px-4 py-2 rounded-xl bg-white border border-sky-300 text-sky-700 text-xs font-black">미리 듣기</button>
             </div>
           </div>
-          <div id="nightModeControlCard" class="rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+          <div id="nightModeControlCard" class="hidden rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-black text-indigo-950">야간 최저밝기 · 다크모드 (23:30~07:29)</div>
+              <div class="text-xs font-black text-indigo-950">야간 최저밝기 · 다크모드 (22:00~07:29)</div>
               <span id="nightModeStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-200 text-slate-700 whitespace-nowrap">주간 대기 중</span>
             </div>
             <p class="text-[11px] font-bold text-indigo-900/80 leading-snug break-keep">야간 시간대에 설정이나 확인이 불편할 때 잠시 중단해 밝게 볼 수 있습니다. 중단 후 <strong class="text-indigo-950">20분이 지나면 자동으로 복구</strong>됩니다(야간 시간대 조건 충족 시 다크모드 전환).</p>
@@ -5201,6 +5201,10 @@
         playFanfare();
         fireConfetti();
         render();
+        if (typeof pushChildSync === 'function') {
+          const listStr = draftTasks.map((t) => t.title).join(', ');
+          pushChildSync(key, '내일 할 일 저장', `(${nextKey}) ${listStr}`);
+        }
         showToast(`내일(${formatMonthDayKorean(nextKey)}) 할 일 ${draftTasks.length}개 저장 완료!`);
       });
 
@@ -6189,8 +6193,14 @@
         });
         const stats = getTodayProgressStats(childKey);
         const evo = getEvolutionStateForChild(childKey);
+        const todayKey = getTodayDateKey();
+        const nextKey = getNextDateKey(todayKey);
+        const tomorrowSaved = child.tomorrowPlanSavedDate === todayKey && child.tomorrowPlanForDate === nextKey;
+        const tomorrowList = Array.isArray(child.tomorrowTasks)
+          ? ensureCoreTasksInList(child.tomorrowTasks, 'tm').map((t) => t.title || '').filter(Boolean)
+          : [];
         return {
-          dateKey: getTodayDateKey(),
+          dateKey: todayKey,
           childKey: childKey,
           childName: child.name,
           wakeTime: child.wakeTime || '-',
@@ -6199,11 +6209,22 @@
           taskDone: taskDoneList.length,
           taskTotal: (child.tasks || []).length,
           pct: stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0,
+          pokemonId: (evo && evo.current && evo.current.id) ? Number(evo.current.id) : 0,
           pokemonLabel: (evo && evo.current && evo.current.label) ? evo.current.label : '-',
+          pokemonStageIdx: (evo && typeof evo.stageIdx === 'number') ? evo.stageIdx : 0,
+          pokemonStageTotal: (evo && Array.isArray(evo.chain)) ? evo.chain.length : 3,
+          pokemonStageLabel: (evo && evo.chain) ? (evo.stageIdx >= evo.chain.length - 1 ? '최종 진화' : ((evo.stageIdx + 1) + '단계 진화')) : '-',
+          pokemonNextLabel: (evo && evo.next) ? evo.next.label : '',
+          pokemonNextPct: (evo && evo.next) ? Number(evo.next.minPct || 0) : 100,
+          pokemonChain: (evo && Array.isArray(evo.chain)) ? evo.chain.map((s) => ({ id: s.id, label: s.label, minPct: s.minPct })) : [],
           fixedDoneList: fixedDoneList,
           fixedTodoList: fixedTodoList,
           taskDoneList: taskDoneList,
           taskTodoList: taskTodoList,
+          tomorrowPlanForDate: tomorrowSaved ? nextKey : nextKey,
+          tomorrowPlanSaved: tomorrowSaved,
+          tomorrowPlanCount: tomorrowList.length,
+          tomorrowPlanList: tomorrowList,
           eventLabel: eventLabel || '동기화',
           eventDetail: eventDetail || ''
         };
@@ -6344,7 +6365,7 @@
       function isNightTimeWindow() {
         const now = new Date();
         const mins = now.getHours() * 60 + now.getMinutes();
-        return mins >= (23 * 60 + 30) || mins < (7 * 60 + 30);
+        return mins >= (22 * 60) || mins < (7 * 60 + 30);
       }
 
       function getNightPauseRemainingMs() {
@@ -6434,39 +6455,43 @@
         const el = document.getElementById('nightPauseFloatingBadge');
         const txt = document.getElementById('nightPauseFloatingText');
         if (!el || !txt) return;
-        const paused = Boolean(state.nightModePaused);
-        el.classList.toggle('hidden', !paused);
-        el.classList.toggle('inline-flex', paused);
-        if (paused) {
-          txt.textContent = `야간모드 일시중단 · ${formatNightCountdownMMSS(getNightPauseRemainingMs())}`;
+        const show = isNightTimeWindow() && Boolean(state.nightModePaused);
+        el.classList.toggle('hidden', !show);
+        el.classList.toggle('inline-flex', show);
+        if (show) {
+          txt.textContent = `다크모드 일시해제 · ${formatNightCountdownMMSS(getNightPauseRemainingMs())}`;
         }
       }
 
       function updateNightModeControlUI() {
+        const card = document.getElementById('nightModeControlCard');
         const badge = document.getElementById('nightModeStatusBadge');
         const btn = document.getElementById('btnToggleNightPause');
         const paused = Boolean(state.nightModePaused);
         const inNight = isNightTimeWindow();
         const mmss = formatNightCountdownMMSS(getNightPauseRemainingMs());
-        if (badge) {
-          if (paused) {
-            badge.textContent = `일시 중단됨 (${mmss})`;
-            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 whitespace-nowrap tabular-nums';
-          } else if (inNight) {
-            badge.textContent = '야간 적용 중';
-            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white whitespace-nowrap';
-          } else {
-            badge.textContent = '주간 대기 중';
-            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-200 text-slate-700 whitespace-nowrap';
-          }
+        // Never show dark-mode release/resume controls outside the 22:00~07:29 window
+        if (card) {
+          card.classList.toggle('hidden', !inNight);
         }
-        if (btn) {
-          if (paused) {
-            btn.textContent = `야간 모드 지금 재개 (${mmss} 후 자동 복구)`;
-            btn.className = 'tap-btn w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition tabular-nums';
-          } else {
-            btn.textContent = '야간 모드 20분 잠시 중단 (밝게 보기)';
-            btn.className = 'tap-btn w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs transition';
+        if (inNight) {
+          if (badge) {
+            if (paused) {
+              badge.textContent = `일시 해제됨 (${mmss})`;
+              badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 whitespace-nowrap tabular-nums';
+            } else {
+              badge.textContent = '야간 적용 중';
+              badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white whitespace-nowrap';
+            }
+          }
+          if (btn) {
+            if (paused) {
+              btn.textContent = `다크모드 지금 재개 (${mmss} 후 자동 복구)`;
+              btn.className = 'tap-btn w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition tabular-nums';
+            } else {
+              btn.textContent = '다크모드 20분 잠시 해제 (밝게 보기)';
+              btn.className = 'tap-btn w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs transition';
+            }
           }
         }
         updateNightModeFloatingBadge();
@@ -6475,6 +6500,13 @@
       function applyNightDarkMode() {
         checkNightPauseAutoResume();
         const inNight = isNightTimeWindow();
+        if (!inNight && state.nightModePaused) {
+          state.nightModePaused = false;
+          state.nightModePausedAt = 0;
+          stopNightPauseCountdownTimer();
+          saveState();
+          syncAndroidNightBridge();
+        }
         const paused = Boolean(state.nightModePaused);
         document.body.classList.toggle('night-dark-mode', inNight && !paused);
         updateNightModeControlUI();
@@ -6492,6 +6524,7 @@
       const btnToggleNightPause = document.getElementById('btnToggleNightPause');
       if (btnToggleNightPause) {
         btnToggleNightPause.addEventListener('click', () => {
+          if (!isNightTimeWindow()) return;
           if (state.nightModePaused) {
             resumeNightModeFromPause('야간 최저밝기 · 다크모드 자동 작동을 재개했습니다.');
           } else {
