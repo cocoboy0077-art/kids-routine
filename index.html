@@ -1606,8 +1606,10 @@
             son: {
               name: '오정우',
               pin: '',
-              weeklyProgress: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-              dailyHistory: {},
+              weeklyProgress: { 1: 0, 2: 0, 3: 100, 4: 0, 5: 0 },
+              dailyHistory: {
+                '2026-12-23': { done: 7, total: 7, pct: 100, taskDone: 4, taskTotal: 4, fixedDone: 3, fixedTotal: 3, missedTasks: [], missedFixed: [] }
+              },
               wakeTime: null,
               pendingNewDay: false,
               pokemonHistory: {},
@@ -1636,8 +1638,10 @@
             daughter: {
               name: '오시우',
               pin: '',
-              weeklyProgress: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-              dailyHistory: {},
+              weeklyProgress: { 1: 0, 2: 0, 3: 80, 4: 0, 5: 0 },
+              dailyHistory: {
+                '2026-12-23': { done: 4, total: 5, pct: 80, taskDone: 2, taskTotal: 3, fixedDone: 2, fixedTotal: 2, missedTasks: ['아이캔두'], missedFixed: [] }
+              },
               wakeTime: null,
               pendingNewDay: false,
               pokemonHistory: {},
@@ -1708,6 +1712,13 @@
           if (typeof parsed.ttsRate !== 'number' || !isFinite(parsed.ttsRate)) parsed.ttsRate = 0.90;
           parsed.voiceOn = false;
           if (!parsed.sharedPokemonHistory || typeof parsed.sharedPokemonHistory !== 'object') parsed.sharedPokemonHistory = {};
+          if (!parsed.seed20261223Applied) {
+            parsed.children.son.dailyHistory['2026-12-23'] = { done: 7, total: 7, pct: 100, taskDone: 4, taskTotal: 4, fixedDone: 3, fixedTotal: 3, missedTasks: [], missedFixed: [] };
+            parsed.children.son.weeklyProgress[3] = 100;
+            parsed.children.daughter.dailyHistory['2026-12-23'] = { done: 4, total: 5, pct: 80, taskDone: 2, taskTotal: 3, fixedDone: 2, fixedTotal: 2, missedTasks: ['아이캔두'], missedFixed: [] };
+            parsed.children.daughter.weeklyProgress[3] = 80;
+            parsed.seed20261223Applied = true;
+          }
           const needFixedReset = parsed.fixedScheduleVersion !== FIXED_SCHEDULE_VERSION;
           ['son', 'daughter'].forEach((k) => {
             const c = parsed.children[k];
@@ -1975,18 +1986,18 @@
 
       function renderWeatherBadgeInnerHTML() {
         const advice = getWarmOutfitAdvice(currentWeather.temp, currentWeather.label);
-        const extrasHtml = advice.extras.map((ex) => `<span class="px-1.5 py-0.5 rounded-md text-[10.5px] font-black border leading-none whitespace-nowrap bg-sky-600 text-white border-sky-700">${ex}</span>`).join('');
+        const extrasHtml = advice.extras.map((ex) => `<span class="px-1 py-[0.5px] rounded text-[8.5px] font-black border leading-none whitespace-nowrap bg-sky-600 text-white border-sky-700">${ex}</span>`).join('');
         return `
-          <div class="inline-flex items-center justify-center gap-1.5 leading-none">
-            ${renderIcon(currentWeather.icon, 'w-4 h-4 shrink-0')}
-            <span class="font-black text-xs sm:text-[13px]">${currentWeather.label}</span>
-            <span class="tabular-nums font-black text-sm sm:text-[15px]">${currentWeather.temp}</span>
+          <div class="inline-flex items-center justify-center gap-1 leading-none">
+            ${renderIcon(currentWeather.icon, 'w-3.5 h-3.5 shrink-0')}
+            <span class="font-black text-[10.5px]">${currentWeather.label}</span>
+            <span class="tabular-nums font-black text-[11px]">${currentWeather.temp}</span>
             ${extrasHtml}
           </div>
-          <div class="flex items-center gap-1 flex-wrap justify-center mt-1 leading-none">
-            <span class="text-[10px] sm:text-[10.5px] font-black text-amber-900 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded whitespace-nowrap">외투 ${advice.outer}</span>
-            <span class="text-[10px] sm:text-[10.5px] font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded whitespace-nowrap">상의 ${advice.top}</span>
-            <span class="text-[10px] sm:text-[10.5px] font-black text-slate-800 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded whitespace-nowrap">하의 ${advice.bottom}</span>
+          <div class="flex items-center gap-1 flex-wrap justify-center mt-0.5 leading-none">
+            <span class="text-[8.5px] font-black text-amber-900 bg-amber-100/95 border border-amber-200 px-1 py-[1px] rounded whitespace-nowrap">외투 ${advice.outer}</span>
+            <span class="text-[8.5px] font-black text-indigo-900 bg-indigo-50/95 border border-indigo-200 px-1 py-[1px] rounded whitespace-nowrap">상의 ${advice.top}</span>
+            <span class="text-[8.5px] font-black text-slate-800 bg-slate-100/95 border border-slate-200 px-1 py-[1px] rounded whitespace-nowrap">하의 ${advice.bottom}</span>
           </div>
         `;
       }
@@ -2532,14 +2543,8 @@
         recordDailySnapshot(childKey);
       }
 
-      function openTomorrowPrompt(childKey) {
-        const child = state.children[childKey];
-        const meta = getMeta(childKey);
-        tomorrowModalChild = childKey;
-        els.tomorrowModalTitle.innerHTML = '<span class="inline-flex items-center justify-center gap-2">' + renderChildAvatarHTML(childKey, child, childKey === 'daughter' ? AVATAR_POKEBALL : AVATAR_MINECRAFT) + '<span>' + child.name + ', 오늘 끝!</span></span>';
-        els.tomorrowModalSub.textContent = '약속을 다 지켰어요! 지금 내일 할 일을 골라볼까요?';
-        els.btnModalGoPlan.className = 'tap-btn text-white w-full py-5 rounded-[1.6rem] text-2xl font-black shadow-lg mb-3 ' + meta.accentBg;
-        els.tomorrowPlanModal.classList.remove('hidden');
+      function openTomorrowPrompt() {
+        // Disabled per user request: dedicated tomorrow-plan card is already shown below
       }
 
       // Nintendo Pokemon Game / Anime-Style Crisp & Bright Web Audio Engine
@@ -3389,10 +3394,7 @@
                   <p class="text-sm sm:text-base font-black text-slate-800 leading-relaxed break-keep">"${ov.quote}"</p>
                 </div>
                 <div class="flex flex-col gap-2.5">
-                  <button type="button" data-child="${childKey}" data-action="overlayTomorrow" class="tap-btn w-full py-3.5 rounded-2xl text-white text-base sm:text-lg font-black shadow-lg ${t.accentBg}">
-                    내일 할 일 고르기
-                  </button>
-                  <button type="button" data-child="${childKey}" data-action="closePanelOverlay" class="tap-btn w-full py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-sm font-black">
+                  <button type="button" data-child="${childKey}" data-action="closePanelOverlay" class="tap-btn w-full py-3 rounded-2xl text-white text-base font-black shadow-lg ${t.accentBg}">
                     닫기
                   </button>
                 </div>
@@ -3914,14 +3916,14 @@
               <span class="text-xs sm:text-sm font-black text-slate-900 whitespace-nowrap">${child.name}</span>
               ${renderIcon('chevronDown', 'w-3 h-3 text-slate-400')}
             </button>
-            <div class="flex-1 flex flex-col items-center justify-center min-w-0 px-2 py-1 leading-tight rounded-xl bg-white/85 border border-blue-100/90 shadow-xs">
+            <div class="flex-1 flex flex-col items-center justify-center min-w-0 px-1.5 py-0.5 leading-tight rounded-xl bg-white/85 border border-blue-100/90 shadow-xs">
               <div class="flex items-center justify-center gap-1 max-w-full">
                 <span id="liveDate_${childKey}" class="text-[11px] sm:text-xs font-black text-slate-900 tracking-tight whitespace-nowrap">${dateStr}</span>
                 ${renderSpecialDayBadgeHTML(childKey)}
               </div>
-              <span id="liveClock_${childKey}" class="text-lg sm:text-xl font-black ${meta.clockColor} tabular-nums tracking-tight whitespace-nowrap leading-none mt-1">${timeStr}</span>
+              <span id="liveClock_${childKey}" class="text-base sm:text-lg font-black ${meta.clockColor} tabular-nums tracking-tight whitespace-nowrap leading-none mt-0.5">${timeStr}</span>
             </div>
-            <div id="weatherBadge_${childKey}" class="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl font-black shadow-xs whitespace-nowrap shrink-0 ${meta.weatherCls}">
+            <div id="weatherBadge_${childKey}" class="flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-black shadow-xs whitespace-nowrap shrink-0 ${meta.weatherCls}">
               ${renderWeatherBadgeInnerHTML()}
             </div>
           </div>
@@ -3982,15 +3984,15 @@
             <span class="text-sm sm:text-base whitespace-nowrap">기상했어요</span>
           </button>
         ` : `
-          <div id="dailyWisdom_${childKey}" class="w-full rounded-xl bg-white/95 border border-blue-200 px-3 py-2 shadow-xs flex flex-col gap-1">
+          <div id="dailyWisdom_${childKey}" class="w-full rounded-xl bg-white/95 border border-blue-200 px-2.5 py-1.5 shadow-xs flex flex-col gap-0.5">
             <div class="flex items-center justify-between gap-2 min-w-0">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap shrink-0 ${wisdomBadgeCls}">${dailyWisdom.category}</span>
-                <span class="text-sm sm:text-[15.5px] font-black text-slate-900 leading-snug break-keep">${dailyWisdom.text}</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black whitespace-nowrap shrink-0 ${wisdomBadgeCls}">${dailyWisdom.category}</span>
+                <span class="text-[11px] sm:text-xs font-black text-slate-800 leading-snug break-keep">${dailyWisdom.text}</span>
               </div>
-              ${dailyWisdom.author ? `<span class="text-xs font-bold text-slate-600 whitespace-nowrap shrink-0">- ${dailyWisdom.author}</span>` : ''}
+              ${dailyWisdom.author ? `<span class="text-[10px] font-bold text-slate-500 whitespace-nowrap shrink-0">- ${dailyWisdom.author}</span>` : ''}
             </div>
-            <div class="text-xs sm:text-[13px] font-bold text-slate-600 leading-snug break-keep pl-0.5">${dailyWisdom.meaning}</div>
+            <div class="text-[10px] font-bold text-slate-500 leading-tight break-keep pl-0.5">${dailyWisdom.meaning}</div>
           </div>
         `);
 
@@ -4002,11 +4004,7 @@
             <div class="grid grid-cols-3 gap-1.5">
               ${menuItemsHtml}
             </div>
-            ${allTasksDone ? `
-              <button type="button" data-child="${childKey}" data-action="openPin" class="tap-btn ${meta.accentBg} text-white w-full py-3 px-4 rounded-2xl text-sm font-black shadow-md mt-3 whitespace-nowrap">
-                <span class="inline-flex items-center justify-center gap-2"><svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>내일 할 일 고르기</span></span>
-              </button>
-            ` : ''}
+
           </div>
         `;
 
@@ -4026,7 +4024,7 @@
         const _todayKeyPlan = getTodayDateKey();
         const _planSavedToday = child.tomorrowPlanSavedDate === _todayKeyPlan;
         const _nowHHMMPlan = getCurrentHHMM();
-        const _isEveningUrgent = !_planSavedToday && _nowHHMMPlan >= '20:30' && _nowHHMMPlan < '23:30';
+        const _isEveningUrgent = false;
         const _earlyStats = getEarlyPrepStats(childKey);
         const _earnedEarlyToday = Boolean(child.earlyPrepDates && child.earlyPrepDates[_todayKeyPlan]);
         const _secretTip = getPokemonSecretForChild(childKey, _todayKeyPlan);
@@ -4231,8 +4229,8 @@
         els.panelDaughter.innerHTML = buildChildPanelHTML('daughter');
         const _curHHMMRender = getCurrentHHMM();
         const _todayRender = getTodayDateKey();
-        els.panelSon.classList.toggle('tomorrow-urgent-panel', _curHHMMRender >= '20:30' && _curHHMMRender < '23:30' && state.children.son.tomorrowPlanSavedDate !== _todayRender);
-        els.panelDaughter.classList.toggle('tomorrow-urgent-panel', _curHHMMRender >= '20:30' && _curHHMMRender < '23:30' && state.children.daughter.tomorrowPlanSavedDate !== _todayRender);
+        els.panelSon.classList.remove('tomorrow-urgent-panel');
+        els.panelDaughter.classList.remove('tomorrow-urgent-panel');
       }
 
       function updateRunningTimersVisual() {
@@ -4465,25 +4463,9 @@
               }
             });
 
-            // Evening tomorrow-plan alert (20:30 ~ 23:29): full-panel glow + scoped modal for unregistered child
-            const todayKey = getTodayDateKey();
+            // Evening unfinished/tomorrow-plan alarm disabled per user request
             const panelEl = key === 'son' ? els.panelSon : els.panelDaughter;
-            const needTomorrowPlan = nowHHMM >= '20:30' && nowHHMM < '23:30' && child.tomorrowPlanSavedDate !== todayKey;
-            if (panelEl) panelEl.classList.toggle('tomorrow-urgent-panel', needTomorrowPlan);
-            if (
-              needTomorrowPlan &&
-              child.tomorrowRemindedDate !== todayKey
-            ) {
-              child.tomorrowRemindedDate = todayKey;
-              saveState();
-              panelOverlays[key] = {
-                type: 'tomorrowUrgent',
-                childName: getCallName(child.name)
-              };
-              render();
-              playAlarmChime();
-              speakKorean('앗, ' + callYa(child.name) + '! 내일 할 일을 아직 안 골랐어! 지금 내일 할 일을 등록해 볼까?');
-            }
+            if (panelEl) panelEl.classList.remove('tomorrow-urgent-panel');
           });
         }, 10000);
       }
