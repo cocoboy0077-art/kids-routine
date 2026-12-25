@@ -320,7 +320,7 @@
       opacity: 0.06 !important;
     }
 
-    /* Automatic Night Dark Mode (23:30 ~ 07:29, synced with tablet min brightness 1%) */
+    /* Automatic Night Dark Mode (22:00 ~ 07:29, synced with tablet min brightness 1%) */
     body.night-dark-mode {
       background: #070b14 !important;
       color: #cbd5e1 !important;
@@ -388,7 +388,7 @@
     body.night-dark-mode .tap-btn[data-action="toggleFixed"] {
       filter: brightness(0.85);
     }
-    /* Evening unregistered tomorrow-plan full-panel alert effect (20:30~23:29) */
+    /* Disabled legacy evening alert styles (evening alarm turned off) */
     @keyframes tomorrowUrgentPulse {
       0%, 100% {
         box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55), inset 0 0 0 3px rgba(245, 158, 11, 0.55);
@@ -1766,6 +1766,7 @@
             if (!c.holidayBonusChecked || typeof c.holidayBonusChecked !== 'object') c.holidayBonusChecked = {};
             if (!c.earlyPrepDates || typeof c.earlyPrepDates !== 'object') c.earlyPrepDates = {};
             c.isRunning = false;
+            c.remainingSec = 0;
             c.showCustomWake = false;
           });
           parsed.mode = 'display';
@@ -4461,16 +4462,7 @@
             updateLiveClock();
           }
           let anyChanged = false;
-          ['son', 'daughter'].forEach((key) => {
-            const c = state.children[key];
-            if (c.isRunning && c.wakeTime && c.currentIndex < c.tasks.length && c.remainingSec > 0) {
-              c.remainingSec -= 1;
-              anyChanged = true;
-              if (c.remainingSec === 0) {
-                triggerTaskAlarm(key, c.tasks[c.currentIndex]);
-              }
-            }
-          });
+          // Task countdown alarms disabled so tasks like 아이캔두 do not fire unexpected morning popups.
           if (anyChanged && state.mode === 'display') {
             updateRunningTimersVisual();
           }
@@ -4661,8 +4653,9 @@
 
         child.wakeTime = hhmm;
         child.showCustomWake = false;
-        child.remainingSec = child.tasks[0].duration * 60;
-        child.isRunning = true;
+        // Do NOT auto-start a countdown timer for task[0] (아이캔두) on wake-up.
+        child.remainingSec = 0;
+        child.isRunning = false;
 
         // Always show the full-panel partner meeting celebration on wake-up click!
         panelOverlays[childKey] = {
@@ -5334,11 +5327,11 @@
         const key = activeTimerAlarmChild;
         stopAlarmLoop();
         if (key) {
-          state.children[key].remainingSec = 5 * 60;
-          state.children[key].isRunning = true;
+          state.children[key].remainingSec = 0;
+          state.children[key].isRunning = false;
           saveState();
           render();
-          showToast('5분 더 시작해요!');
+          showToast('알람을 닫았어요. 완료 시 버튼을 눌러 주세요!');
         }
       });
 
@@ -5573,13 +5566,13 @@
         ensureAudio();
         const child = state.children.son;
         if (!child.wakeTime) startChildDay('son', getCurrentHHMM());
-        child.remainingSec = 5;
-        child.isRunning = true;
+        child.remainingSec = 0;
+        child.isRunning = false;
         state.mode = 'display';
         saveState();
         els.settingsModal.classList.add('hidden');
         render();
-        showToast('오정우 타이머 5초 뒤 알람이 울려요!');
+        showToast('할 일 자동 타이머 알람은 비활성화되어 있어요.');
       });
 
       els.btnResetTodayModal.addEventListener('click', () => {
