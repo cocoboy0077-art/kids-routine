@@ -3793,7 +3793,10 @@
           const isBeforeSetup = dk < VACATION_START;
           const isAfterVac = dk > VACATION_END;
 
-          if (!isActive) {
+          const pct = getChildPctForDate(childKey, dk);
+          const hasActivityOnOffDay = !isActive && (isToday || (isPast && pct !== null));
+
+          if (!isActive && !hasActivityOnOffDay) {
             let subLabel = '';
             let boxCls = 'bg-slate-50/70 text-slate-300 border border-transparent';
             let numCls = isWeekend ? (dow === 0 ? 'text-rose-300' : 'text-sky-300') : 'text-slate-300';
@@ -3811,8 +3814,8 @@
               boxCls = 'bg-slate-50/40';
             }
             const infoLabel = isHoliday
-              ? `${curDef.month}/${day} 공휴일 (${sp.name || '휴일'})`
-              : (isWeekend ? `${curDef.month}/${day} 주말 휴식` : `${curDef.month}/${day} 방학 도전 기간 외`);
+              ? `${curDef.month}/${day} 공휴일 (${sp.label || sp.name || '휴일'}) · 저장된 기록 없음`
+              : (isWeekend ? `${curDef.month}/${day} 주말 휴식 · 저장된 기록 없음` : `${curDef.month}/${day} 방학 도전 기간 외`);
             cells.push(`
               <button type="button" data-child="${childKey}" data-action="toastVacDay" data-vac-label="${infoLabel}" class="tap-btn h-[60px] rounded-lg flex flex-col items-center justify-center leading-none gap-1 ${boxCls}">
                 <span class="text-xs font-black tabular-nums ${numCls}">${day}</span>
@@ -3822,8 +3825,9 @@
             continue;
           }
 
-          const pct = getChildPctForDate(childKey, dk);
           const note = getDayCalendarNote(childKey, dk, isToday, isPast);
+          const offDayTag = isHoliday ? '휴일' : (isWeekend ? '주말' : '');
+          const offDayFull = isHoliday ? `공휴일(${sp.label || sp.name || '휴일'})` : (isWeekend ? '주말' : '');
           let boxCls = 'bg-white border border-dashed border-slate-200';
           let numCls = 'text-slate-400';
           let noteCls = 'text-slate-400';
@@ -3839,7 +3843,7 @@
             noteCls = p >= 100 ? 'text-emerald-700' : 'text-indigo-800';
             faceHtml = renderMoodFaceSVG(mood, 'w-5 h-5');
             shortNote = note.shortText;
-            label = `오늘(${curDef.month}/${day}) ${p}% · ${note.fullText}`;
+            label = `오늘(${curDef.month}/${day}${offDayFull ? ' · ' + offDayFull : ''}) ${p}% · ${note.fullText}`;
           } else if (isPast) {
             const p = pct === null ? 0 : pct;
             const mood = p >= 100 ? 'great' : (p >= 60 ? 'good' : (p > 0 ? 'meh' : 'sad'));
@@ -3850,12 +3854,16 @@
             noteCls = numCls;
             faceHtml = renderMoodFaceSVG(mood, 'w-5 h-5');
             shortNote = note.shortText;
-            label = `${curDef.month}/${day} (${p}%) · ${note.fullText}`;
+            label = `${curDef.month}/${day}${offDayFull ? ' ' + offDayFull : ''} (${p}%) · ${note.fullText}`;
           }
+
+          const numRowHtml = offDayTag
+            ? `<div class="flex items-center justify-center gap-0.5 leading-none"><span class="text-xs font-black tabular-nums ${isHoliday ? 'text-rose-500' : numCls}">${day}</span><span class="text-[8px] font-black px-0.5 rounded ${isHoliday ? 'bg-rose-100 text-rose-600' : 'bg-slate-200/80 text-slate-600'} leading-tight">${offDayTag}</span></div>`
+            : `<span class="text-xs font-black tabular-nums ${numCls}">${day}</span>`;
 
           cells.push(`
             <button type="button" data-child="${childKey}" data-action="toastVacDay" data-vac-label="${label}" class="tap-btn h-[60px] px-0.5 rounded-lg flex flex-col items-center justify-center leading-none gap-[3px] overflow-hidden ${boxCls}" title="${label}">
-              <span class="text-xs font-black tabular-nums ${numCls}">${day}</span>
+              ${numRowHtml}
               ${faceHtml}
               <span class="text-[9.5px] font-extrabold leading-tight tracking-tight truncate max-w-full ${noteCls}">${shortNote}</span>
             </button>
