@@ -1802,6 +1802,22 @@
             parsed.children.daughter.weeklyProgress[4] = 86;
             parsed.seed20261224Applied = true;
           }
+          if (!parsed.seedOakValley20261227_29Applied) {
+            const tripRec = { done: 1, total: 1, pct: 100, taskDone: 0, taskTotal: 0, fixedDone: 0, fixedTotal: 0, missedTasks: [], missedFixed: [], tripExcused: true, tripLabel: '오크밸리 여행' };
+            ['son', 'daughter'].forEach((k) => {
+              const ch = parsed.children[k];
+              if (!ch.dailyHistory || typeof ch.dailyHistory !== 'object') ch.dailyHistory = {};
+              ch.dailyHistory['2026-12-27'] = Object.assign({}, tripRec);
+              ch.dailyHistory['2026-12-28'] = Object.assign({}, tripRec);
+              ch.dailyHistory['2026-12-29'] = Object.assign({}, tripRec);
+              if (Array.isArray(ch.weeklyProgress)) {
+                ch.weeklyProgress[0] = 100;
+                ch.weeklyProgress[1] = 100;
+                ch.weeklyProgress[2] = 100;
+              }
+            });
+            parsed.seedOakValley20261227_29Applied = true;
+          }
           const needFixedReset = parsed.fixedScheduleVersion !== FIXED_SCHEDULE_VERSION;
           ['son', 'daughter'].forEach((k) => {
             const c = parsed.children[k];
@@ -1836,11 +1852,17 @@
           parsed.fixedScheduleVersion = FIXED_SCHEDULE_VERSION;
           if (typeof parsed.nightModePaused !== 'boolean') parsed.nightModePaused = false;
           if (typeof parsed.nightModePausedAt !== 'number') parsed.nightModePausedAt = 0;
+          const _defSyncUrl = 'https://script.google.com/macros/s/AKfycbzNGFQsigvwYCo0qAjJRiOY_UW_ssvV4K3hLzrt9oDOKE4yNmiuOhM_RrRPAx-OmXppbg/exec';
+          const _defSyncSecret = 'CHANGE_ME_SECRET_4022';
           if (!parsed.syncConfig || typeof parsed.syncConfig !== 'object') {
-            parsed.syncConfig = { url: '', secret: '', enabled: true, lastSyncAt: '', lastSyncStatus: '' };
+            parsed.syncConfig = { url: _defSyncUrl, secret: _defSyncSecret, enabled: true, lastSyncAt: '', lastSyncStatus: '' };
           } else {
-            if (typeof parsed.syncConfig.url !== 'string') parsed.syncConfig.url = '';
-            if (typeof parsed.syncConfig.secret !== 'string') parsed.syncConfig.secret = '';
+            if (typeof parsed.syncConfig.url !== 'string' || !parsed.syncConfig.url.trim() || parsed.syncConfig.url.indexOf('view=parent') !== -1) {
+              parsed.syncConfig.url = _defSyncUrl;
+            }
+            if (typeof parsed.syncConfig.secret !== 'string' || !parsed.syncConfig.secret.trim()) {
+              parsed.syncConfig.secret = _defSyncSecret;
+            }
             if (typeof parsed.syncConfig.enabled !== 'boolean') parsed.syncConfig.enabled = true;
             if (typeof parsed.syncConfig.lastSyncAt !== 'string') parsed.syncConfig.lastSyncAt = '';
             if (typeof parsed.syncConfig.lastSyncStatus !== 'string') parsed.syncConfig.lastSyncStatus = '';
@@ -3597,6 +3619,8 @@
         const child = state.children[childKey];
         const todayKey = getTodayDateKey();
         if (dateKey === todayKey) {
+          const todayRec = child && child.dailyHistory ? child.dailyHistory[dateKey] : null;
+          if (todayRec && todayRec.tripExcused) return 100;
           const st = getTodayProgressStats(childKey);
           return st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
         }
@@ -3697,6 +3721,9 @@
         }
 
         const _recCheck = (!isToday && dateKey !== todayKey && child && child.dailyHistory) ? child.dailyHistory[dateKey] : null;
+        if (_recCheck && _recCheck.tripExcused) {
+          return { shortText: '여행충족', fullText: (_recCheck.tripLabel || '가족 여행') + ' 일정으로 충족 인정했어요!' };
+        }
         if (_recCheck && _recCheck.preFulfilled) {
           return { shortText: '사전충족', fullText: '기록 시작 전 기간이지만 모두 충족으로 인정했어요!' };
         }
@@ -6142,10 +6169,21 @@
       }
 
       const SYNC_QUEUE_KEY = 'kids_routine_sync_queue_v1';
+      const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzNGFQsigvwYCo0qAjJRiOY_UW_ssvV4K3hLzrt9oDOKE4yNmiuOhM_RrRPAx-OmXppbg/exec';
+      const DEFAULT_SYNC_SECRET = 'CHANGE_ME_SECRET_4022';
 
       function getSyncConfig() {
         if (!state.syncConfig || typeof state.syncConfig !== 'object') {
-          state.syncConfig = { url: '', secret: '', enabled: true, lastSyncAt: '', lastSyncStatus: '' };
+          state.syncConfig = { url: DEFAULT_SYNC_URL, secret: DEFAULT_SYNC_SECRET, enabled: true, lastSyncAt: '', lastSyncStatus: '' };
+        }
+        if (!state.syncConfig.url || !String(state.syncConfig.url).trim() || String(state.syncConfig.url).indexOf('view=parent') !== -1) {
+          state.syncConfig.url = DEFAULT_SYNC_URL;
+        }
+        if (!state.syncConfig.secret || !String(state.syncConfig.secret).trim()) {
+          state.syncConfig.secret = DEFAULT_SYNC_SECRET;
+        }
+        if (typeof state.syncConfig.enabled !== 'boolean') {
+          state.syncConfig.enabled = true;
         }
         return state.syncConfig;
       }
@@ -6195,6 +6233,9 @@
         } else if (cfg.lastSyncStatus === 'ok' && cfg.lastSyncAt) {
           badge.textContent = '정상 · ' + cfg.lastSyncAt;
           badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 whitespace-nowrap';
+        } else if (cfg.lastSyncStatus === 'sent_unverified' && cfg.lastSyncAt) {
+          badge.textContent = '요청됨(응답미확인) · ' + cfg.lastSyncAt;
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-700 whitespace-nowrap';
         } else if (cfg.lastSyncStatus === 'error') {
           badge.textContent = '전송 오류';
           badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700 whitespace-nowrap';
@@ -6274,8 +6315,15 @@
             redirect: 'follow'
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
+          const rawText = await res.text();
           let parsed = null;
-          try { parsed = await res.json(); } catch (e) { parsed = { ok: true }; }
+          try { parsed = JSON.parse(rawText); } catch (e) {
+            cfg.lastSyncStatus = 'error';
+            saveState();
+            updateSyncStatusUI();
+            if (isManualTest) showToast('서버 응답 오류: 웹 앱 배포 권한(모든 사용자)과 /exec 주소를 확인해 주세요.');
+            return false;
+          }
           if (parsed && parsed.ok === false) {
             cfg.lastSyncStatus = 'error';
             saveState();
@@ -6289,9 +6337,9 @@
           cfg.lastSyncAt = formatSyncTimeShort();
           saveState();
           updateSyncStatusUI();
-          if (isManualTest) showToast('Google Sheets 테스트 전송 완료!');
+          if (isManualTest) showToast('Google Sheets 테스트 전송 완료! (서버 응답 확인됨)');
           return true;
-                } catch (err) {
+        } catch (err) {
           // Fallback for Android WebView file:// origin CORS redirect block on Apps Script
           try {
             await fetch(cfg.url, {
@@ -6300,11 +6348,11 @@
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ secret: cfg.secret || '', items: items })
             });
-            cfg.lastSyncStatus = 'ok';
+            cfg.lastSyncStatus = 'sent_unverified';
             cfg.lastSyncAt = formatSyncTimeShort();
             saveState();
             updateSyncStatusUI();
-            if (isManualTest) showToast('Google Sheets 전송 요청 완료! 시트 탭을 확인해 주세요.');
+            if (isManualTest) showToast('전송 요청은 보냈으나 앱 보안(CORS)으로 응답 확인 불가 — 시트 일일현황을 확인해 주세요.');
             return true;
           } catch (err2) {
             cfg.lastSyncStatus = 'error';
