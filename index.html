@@ -794,7 +794,7 @@
             <span class="inline-flex items-center justify-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>아이들 학원 시간표 · 특이사항 보기</span></span>
           </button>
           <button id="btnTestFixedAlarm" type="button" class="tap-btn w-full py-3 rounded-2xl bg-amber-50 text-amber-700 text-sm font-black">
-            <span class="inline-flex items-center justify-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>학원 10분 전 출발 알람 테스트</span></span>
+            <span class="inline-flex items-center justify-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>학원 5분 전 출발 알람 테스트</span></span>
           </button>
           <button id="btnDemoFiveSec" type="button" class="tap-btn w-full py-3 rounded-2xl bg-indigo-50 text-indigo-700 text-sm font-black">
             <span class="inline-flex items-center justify-center gap-1.5"><svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 inline-block" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>오정우 타이머 5초 남기기 (알람 테스트)</span></span>
@@ -1503,7 +1503,7 @@
       }
 
       const STORAGE_KEY = 'kids_vacation_routine_dual_v19';
-      const POKEMON_COOLDOWN_DAYS = 6;
+      const POKEMON_COOLDOWN_DAYS = 14;
       const QUOTE_COOLDOWN_DAYS = 6;
       const TWO_STAGE_COOLDOWN_DAYS = 3;
       const RING_CIRCUMFERENCE = 2 * Math.PI * 78; // 490.09
@@ -2178,6 +2178,9 @@
           if (item.onlyDate && dateKey !== item.onlyDate) return false;
           if (item.startDate && dateKey < item.startDate) return false;
           if (item.endDate && dateKey > item.endDate) return false;
+          if (dateKey >= '2026-12-29' && dateKey <= '2027-01-01' && (item.title === 'SLP 영어' || item.title === '리드인')) {
+            return false;
+          }
           return true;
         });
       }
@@ -4579,43 +4582,78 @@
         render();
       }
 
-      function triggerFixedAlarm(childKey, item) {
+      function triggerFixedAlarm(childKey, item, stageKey) {
         const child = state.children[childKey];
         stopFixedAlarmLoop();
         activeFixedAlarm = { childKey, item };
-        els.fixedAlarmWho.innerHTML = '<span class="inline-flex items-center gap-1.5">' + getMeta(childKey).avatarHtml + '<span>' + child.name + ' · 10분 뒤 출발해요!</span></span>';
+        const st = stageKey || 'pre5';
+        let badgeTxt = '5분 뒤 출발해요!';
+        let subTxt = formatKorean12Hour(item.start) + ' 출발 (5분 전 알림)';
+        let voiceTxt = '앗, ' + callYa(child.name) + '! 5분 뒤에 ' + item.title + ' 출발할 시간이야! 준비하고 출발하자!';
+        if (st === 'pre3') {
+          badgeTxt = '곧 출발! (2분 뒤 재알림)';
+          subTxt = formatKorean12Hour(item.start) + ' 출발 (3분 전 · 스누즈 알림)';
+          voiceTxt = callYa(child.name) + ', ' + item.title + ' 출발까지 3분 남았어! 얼른 준비해서 출발하자!';
+        } else if (st === 'late1') {
+          badgeTxt = '출발 시각 지남 · 1차 재알림';
+          subTxt = formatKorean12Hour(item.start) + ' 출발 지남 (완료 미체크 1/2회 재알림)';
+          voiceTxt = callYa(child.name) + ', ' + item.title + ' 출발 시간이 지났어! 아직 완료 안 눌렀으면 빨리 확인해 줘!';
+        } else if (st === 'late2') {
+          badgeTxt = '출발 시각 지남 · 마지막 재알림';
+          subTxt = formatKorean12Hour(item.start) + ' 출발 지남 (완료 미체크 2/2회 마지막 알림)';
+          voiceTxt = callYa(child.name) + ', ' + item.title + ' 마지막 출발 알림이야! 완료 버튼 꼭 체크해 줘!';
+        }
+        els.fixedAlarmWho.innerHTML = '<span class="inline-flex items-center gap-1.5">' + getMeta(childKey).avatarHtml + '<span>' + child.name + ' · ' + badgeTxt + '</span></span>';
         els.fixedAlarmTitle.innerHTML = '<span class="inline-flex items-center justify-center gap-2">' + renderIcon(item.emoji, 'w-7 h-7 text-amber-600') + '<span>' + item.title + '</span></span>';
-        els.fixedAlarmTime.textContent = formatKorean12Hour(item.start) + ' 시작 (10분 전 알림)';
+        els.fixedAlarmTime.textContent = subTxt;
         els.fixedAlarmModal.classList.remove('hidden');
 
         playAlarmChime();
-        speakKorean('앗, ' + callYa(child.name) + '! 10분 뒤에 ' + item.title + ' 출발할 시간이야! 준비 완료하고 출발하자고!');
+        speakKorean(voiceTxt);
         fixedAlarmLoopInterval = setInterval(() => {
           if (state.soundOn) playAlarmChime();
         }, 3400);
       }
 
+      function checkFixedDepartureAlarms() {
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        ['son', 'daughter'].forEach((key) => {
+          const child = state.children[key];
+          if (!child.fixedAlerted || typeof child.fixedAlerted !== 'object') child.fixedAlerted = {};
+          const items = getTodayFixedItems(key);
+          items.forEach((item) => {
+            if (child.fixedChecked && child.fixedChecked[item.id]) return;
+            const startMins = hhmmToMinutes(item.start);
+            const diffMin = startMins - nowMins; // positive = before departure, negative = after departure
+            let stageToFire = null;
+            if (diffMin <= 5 && diffMin > 3) stageToFire = 'pre5';
+            else if (diffMin <= 3 && diffMin >= 0) stageToFire = 'pre3';
+            else if (diffMin <= -2 && diffMin > -4) stageToFire = 'late1';
+            else if (diffMin <= -4 && diffMin >= -10) stageToFire = 'late2';
+
+            if (stageToFire) {
+              const flagKey = item.id + ':' + stageToFire;
+              if (!child.fixedAlerted[flagKey]) {
+                child.fixedAlerted[flagKey] = true;
+                saveState();
+                triggerFixedAlarm(key, item, stageToFire);
+              }
+            }
+          });
+
+          // Evening unfinished/tomorrow-plan alarm disabled per user request
+          const panelEl = key === 'son' ? els.panelSon : els.panelDaughter;
+          if (panelEl) panelEl.classList.remove('tomorrow-urgent-panel');
+        });
+      }
+
       function startFixedClockWatcher() {
         if (fixedClockCheckInterval) clearInterval(fixedClockCheckInterval);
-        fixedClockCheckInterval = setInterval(() => {
-          const nowHHMM = getCurrentHHMM();
-          ['son', 'daughter'].forEach((key) => {
-            const child = state.children[key];
-            const items = getTodayFixedItems(key);
-            items.forEach((item) => {
-              const alertAt = minusTenMinutes(item.start);
-              if (nowHHMM === alertAt && !child.fixedChecked[item.id] && !child.fixedAlerted[item.id]) {
-                child.fixedAlerted[item.id] = true;
-                saveState();
-                triggerFixedAlarm(key, item);
-              }
-            });
-
-            // Evening unfinished/tomorrow-plan alarm disabled per user request
-            const panelEl = key === 'son' ? els.panelSon : els.panelDaughter;
-            if (panelEl) panelEl.classList.remove('tomorrow-urgent-panel');
-          });
-        }, 10000);
+        checkFixedDepartureAlarms();
+        fixedClockCheckInterval = setInterval(checkFixedDepartureAlarms, 10000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) checkFixedDepartureAlarms(); });
+        window.addEventListener('focus', checkFixedDepartureAlarms);
       }
 
       // Child Actions
@@ -6669,6 +6707,9 @@
 
       updateAcademyWaveBarsRealtime();
       setInterval(updateAcademyWaveBarsRealtime, 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) updateAcademyWaveBarsRealtime(); });
+      window.addEventListener('focus', updateAcademyWaveBarsRealtime);
+      window.addEventListener('pageshow', updateAcademyWaveBarsRealtime);
       startMasterTicker();
       startLiveCheerTicker();
       startFixedClockWatcher();
