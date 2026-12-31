@@ -1539,8 +1539,10 @@
           ],
           4: [
             { id: 'jw_th1', start: '10:00', end: '11:50', title: '베스트 수영', emoji: 'activity', endDate: '2027-01-07', badge: '1/7까지' },
-            { id: 'jw_th2', start: '15:00', end: '16:00', title: '검도', emoji: 'swords' },
+            { id: 'jw_th_20261231_math', start: '14:00', end: '15:30', title: '최상위 수학 보강', emoji: 'ruler', onlyDate: '2026-12-31', badge: '보강' },
+            { id: 'jw_th2', start: '15:00', end: '16:00', title: '검도', emoji: 'swords', skipDate: '2026-12-31' },
             { id: 'jw_th3', start: '16:30', end: '18:00', title: 'SLP 영어', emoji: 'languages' },
+            { id: 'jw_th_20261231_kendo', start: '17:00', end: '18:00', title: '검도', emoji: 'swords', onlyDate: '2026-12-31', badge: '시간 변경' },
             { id: 'jw_th4', start: '19:00', end: '20:00', title: '리드인', emoji: 'bookOpen' }
           ],
           5: [
@@ -2176,13 +2178,14 @@
         const list = map[day] || [];
         return list.filter((item) => {
           if (item.onlyDate && dateKey !== item.onlyDate) return false;
+          if (item.skipDate && dateKey === item.skipDate) return false;
           if (item.startDate && dateKey < item.startDate) return false;
           if (item.endDate && dateKey > item.endDate) return false;
           if (dateKey >= '2026-12-29' && dateKey <= '2027-01-01' && (item.title === 'SLP 영어' || item.title === '리드인')) {
             return false;
           }
           return true;
-        });
+        }).slice().sort((a, b) => String(a.start || '').localeCompare(String(b.start || '')));
       }
 
       function minusTenMinutes(hhmm) {
